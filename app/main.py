@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
-
+import hmac
 
 
 class LoginRequiredMiddleware(BaseHTTPMiddleware):
@@ -25,12 +25,36 @@ class LoginRequiredMiddleware(BaseHTTPMiddleware):
 
         path = request.url.path
 
+        # Cho phép ML Hub gọi các API phim
+        api_key = os.getenv("MLHUB_API_KEY", "")
+        client_key = request.headers.get("X-MLHub-Key", "")
+
+        allowed = (
+            path == "/api/movies"
+            or path.startswith("/api/recommendations/")
+            or path.startswith("/api/images/")
+        )
+
+        if (
+            request.method == "GET"
+            and allowed
+            and api_key
+            and hmac.compare_digest(
+                client_key.encode(), api_key.encode()
+            )
+        ):
+            return await call_next(request)
+
+        # Người dùng bình thường vẫn cần đăng nhập
         if path.startswith("/api/") and path not in public_paths:
 
             if not request.session.get("user_id"):
+
                 return JSONResponse(
                     status_code=401,
-                    content={"detail": "Vui lòng đăng nhập"}
+                    content={
+                        "detail": "Vui lòng đăng nhập"
+                    }
                 )
 
         return await call_next(request)
