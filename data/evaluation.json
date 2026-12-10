@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "protocol": "Leave-one-positive-out: giữ 1 phim rating >=4 cuối cùng mỗi user; xây mô hình chỉ từ train. Xếp hạng cá nhân hóa từ rating train, bỏ phim đã xem; 609 user kiểm thử. Phim ngoài mô hình tính là miss. Recall và Hit Rate bằng nhau vì 1 phim test/user.",
+  "metrics": [
+    {
+      "k": 5,
+      "precision": 0.009852216748768473,
+      "recall": 0.04926108374384237,
+      "hit_rate": 0.04926108374384237
+    },
+    {
+      "k": 10,
+      "precision": 0.007389162561576355,
+      "recall": 0.07389162561576355,
+      "hit_rate": 0.07389162561576355
+    },
+    {
+      "k": 20,
+      "precision": 0.005993431855500822,
+      "recall": 0.11986863711001643,
+      "hit_rate": 0.11986863711001643
+    }
+  ],
+  "users": 609
+}

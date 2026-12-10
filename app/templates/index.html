@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MovieMatch — Discover cinema</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<main class="workspace">
+    <header>
+        <a class="logo" href="/">Movie<span>Match.</span></a>
+
+        <nav>
+            <a href="#discover">Khám phá</a>
+            <a href="#recommendations">Gợi ý</a>
+            <a href="#" onclick="document.getElementById('finder-dialog').showModal(); return false;">
+    Tìm phim
+</a>
+            <a href="#library">Thư viện</a>
+            <a href="#analytics">Phân tích</a>
+            
+        </nav>
+
+        <button class="extra-btn" id="auth-open">
+    Đăng nhập
+</button>
+    </header>
+
+    <section class="banners">
+        <article class="banner primary">
+            <small>THE ART OF CINEMA</small>
+            <h1>Find your<br>next favorite.</h1>
+            <p>Khám phá những bộ phim phù hợp với sở thích của bạn.</p>
+            <a href="#discover" class="button">Khám phá ngay →</a>
+        </article>
+
+        <article class="banner secondary">
+            <small>MOVIE RECOMMENDATION</small>
+            <h2>Mỗi bộ phim.<br>Một kết nối mới.</h2>
+            <p>Khám phá điện ảnh thông qua dữ liệu.</p>
+            <span class="film-decoration">✦</span>
+        </article>
+    </section>
+
+    <section id="discover">
+        <div class="categories" id="categories"></div>
+
+        <div class="section-heading">
+            <div>
+                <small>YOUR NEXT DISCOVERY</small>
+                <h2 id="section-title">Khám phá phim</h2>
+            </div>
+
+            <form id="search-form">
+                <input id="search" type="search"
+                       placeholder="Tìm kiếm phim...">
+                <button type="submit">⌕</button>
+            </form>
+        </div>
+
+        <button class="extra-btn"
+        onclick="document.getElementById('finder-dialog').showModal()">
+    Movie Finder
+</button>
+        <div id="movies" class="movie-grid"></div>
+    </section>
+
+    <section id="recommendations" hidden>
+        <div class="section-heading">
+            <div>
+                <small>SELECTED FOR YOU</small>
+                <h2 id="selected-title"></h2>
+                <p id="selected-info"></p>
+            </div>
+        </div>
+
+        <div class="extra-panel"><label>Top K: <output id="k-value">20</output> <input id="top-k" type="range" min="1" max="20" value="20"></label></div>
+        <div id="results" class="movie-grid"></div>
+        <div class="extra-columns"><div class="extra-panel"><h3>Điểm tương đồng</h3><div id="similar-chart"></div></div><div class="extra-panel"><h3>Mạng lưới phim</h3><div id="network"></div></div></div>
+        <div class="extra-panel"><h3>Ma trận tương đồng đã lưu</h3><p>Ô trống: không nằm trong Top 20 đã lưu; đường chéo = 1.</p><div id="matrix"></div></div>
+    </section>
+    <section id="library" class="model-section">
+      <h2>Thư viện cá nhân</h2><p>Dữ liệu lưu theo trình duyệt, không cần đăng nhập.</p>
+      <div class="extra-actions" id="library-tabs"></div><div id="library-grid" class="movie-grid"></div>
+      <h2>Dành riêng cho bạn</h2><button id="personal-refresh" class="extra-btn">Cập nhật gợi ý</button><div id="personal-grid" class="movie-grid"></div>
+    </section>
+    <section id="analytics" class="model-section">
+      <h2>Phân tích MovieLens</h2><div class="stats" id="live-stats"></div>
+      <div class="extra-columns"><div class="extra-panel"><h3>Phân bố điểm đánh giá</h3><div id="rating-chart"></div></div><div class="extra-panel"><h3>Phim theo thể loại</h3><div id="genre-chart"></div></div></div>
+      <div class="extra-panel"><h3>Top phim nhiều lượt đánh giá</h3><div id="popular-chart"></div></div>
+    <div class="extra-panel">
+
+    <small>RECOMMENDATION ENGINE</small>
+
+    <h2>Đánh giá mô hình gợi ý</h2>
+
+    <p>
+        Item–Item Collaborative Filtering kết hợp
+        Adjusted Cosine Similarity và Significance Weighting.
+    </p>
+
+    <div class="stats" id="evaluation-stats"></div>
+
+    <h3>Hiệu quả mô hình theo Top K</h3>
+
+    <div id="evaluation-table"></div>
+
+    <div class="extra-columns">
+
+        <div class="extra-panel">
+            <h3>Precision@K</h3>
+            <div id="precision-chart"></div>
+        </div>
+
+        <div class="extra-panel">
+            <h3>Recall@K</h3>
+            <div id="recall-chart"></div>
+        </div>
+
+        <div class="extra-panel">
+            <h3>Hit Rate@K</h3>
+            <div id="hit-rate-chart"></div>
+        </div>
+
+    </div>
+
+    <h3>Phương pháp kiểm thử</h3>
+    <p id="evaluation-protocol"></p>
+
+</div>
+    </section>
+    <dialog id="detail-dialog">
+    <button id="detail-close" class="extra-btn">
+        Đóng ×
+    </button>
+
+    <div id="detail-content"></div>
+</dialog>
+<dialog id="finder-dialog">
+
+    <div class="finder-header">
+        <span>DISCOVERY STUDIO</span>
+        <button id="finder-close" onclick="document.getElementById('finder-dialog').close()">×</button>
+    </div>
+
+    <h1>Find your next favorite.</h1>
+    <p>Khám phá bộ phim đúng với sở thích của bạn.</p>
+
+    <div class="finder-section">
+        <small>01 / GENRE</small>
+        <h3>Thể loại phim</h3>
+
+        <div id="finder-genres"></div>
+    </div>
+
+    <div class="finder-section">
+        <small>02 / RELEASE YEAR</small>
+        <h3>Năm sản xuất</h3>
+
+        <select id="finder-year">
+            <option value="0">Không giới hạn</option>
+        </select>
+    </div>
+
+    <div class="finder-section">
+        <small>03 / FORMAT</small>
+        <h3>Loại phim</h3>
+
+        <div id="finder-types">
+            <button data-type="movie">▣ Phim lẻ</button>
+            <button data-type="tv">▤ Phim bộ</button>
+            <button data-type="all" class="active">
+                Tất cả
+            </button>
+        </div>
+    </div>
+
+    <button id="finder-submit">
+        ✦ Khám phá phim dành cho bạn →
+    </button>
+
+    <button id="finder-reset">
+        Đặt lại lựa chọn
+    </button>
+
+    <div id="finder-results"></div>
+
+</dialog>
+<dialog id="auth-dialog">
+
+    <button type="button" id="auth-close">×</button>
+
+    <div class="auth-brand">Movie<span>Match.</span></div>
+
+    <small>YOUR PERSONAL CINEMA EXPERIENCE</small>
+
+    <div class="auth-tabs">
+        <button id="auth-login-tab" class="active">
+            Đăng nhập
+        </button>
+
+        <button id="auth-register-tab">
+            Đăng ký
+        </button>
+    </div>
+
+    <h2 id="auth-title">Chào mừng trở lại.</h2>
+
+    <form id="auth-form">
+
+        <label>Tên tài khoản</label>
+        <input id="auth-username"
+               placeholder="Nhập tên tài khoản"
+               minlength="3"
+               maxlength="32"
+               autocomplete="username"
+               required>
+
+        <label>Mật khẩu</label>
+        <input id="auth-password"
+               type="password"
+               placeholder="Nhập mật khẩu"
+               minlength="8"
+               maxlength="128"
+               required>
+
+        <div id="auth-confirm-box" hidden>
+
+            <label>Xác nhận mật khẩu</label>
+            <input id="auth-confirm"
+                   type="password"
+                   placeholder="Nhập lại mật khẩu">
+
+        </div>
+
+        <p id="auth-message"></p>
+
+        <button type="submit" id="auth-submit">
+            Đăng nhập →
+        </button>
+
+    </form>
+
+</dialog>
+<script src="/static/script.js"></script>
+<script src="/static/extras.js"></script>
+</body>
+</html>
