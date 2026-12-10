@@ -11,7 +11,9 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 import hmac
-
+import secrets
+from urllib.parse import urlencode
+from fastapi.responses import RedirectResponse
 
 class LoginRequiredMiddleware(BaseHTTPMiddleware):
 
@@ -300,3 +302,94 @@ def movie_finder(
     )
 
     return results[:20]
+    # =========================
+# SSO - ML HUB
+# =========================
+
+MLHUB_URL = "https://mlhub-da4-app.onrender.com"
+
+
+@app.get("/sso/start")
+def sso_start(request: Request):
+
+    state = secrets.token_urlsafe(32)
+
+    request.session["sso_state"] = state
+
+    params = urlencode({
+        "state": state
+    })
+
+    return RedirectResponse(
+        MLHUB_URL + "/sso/authorize/da4?" + params,
+        status_code=303,
+        headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.get("/sso/callback")
+async def sso_callback(
+    code: str,
+    state: str,
+    request: Request
+):
+
+    saved_state = request.session.pop(
+        "sso_state", None
+    )
+
+    if not saved_state or not secrets.compare_digest(
+        saved_state.encode(), state.encode()
+    ):
+        raise HTTPException(
+            403, "Phiên xác thực không hợp lệ"
+        )
+
+    client_secret = os.getenv("SSO_DA4_SECRET")
+
+    if not client_secret:
+        raise HTTPException(
+            503, "Chưa cấu hình SSO"
+        )
+
+    try:
+
+        async with httpx.AsyncClient(timeout=60) as client:
+
+            response = await client.post(
+                MLHUB_URL + "/api/sso/verify",
+                json={
+                    "code": code,
+                    "project": "da4",
+                    "client_secret": client_secret
+                }
+            )
+
+            response.raise_for_status()
+            data = response.json()
+
+    except httpx.HTTPError:
+        raise HTTPException(
+            401, "Không thể xác thực từ ML Hub"
+        )
+
+    username = data.get("username")
+
+    if not data.get("success") or not username:
+        raise HTTPException(
+            401, "Tài khoản không hợp lệ"
+        )
+
+    request.session.clear()
+
+    request.session["user_id"] = "sso:" + username
+    request.session["username"] = username
+
+    return RedirectResponse(
+        "/",
+        status_code=303,
+        headers={
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer"
+        }
+    )
