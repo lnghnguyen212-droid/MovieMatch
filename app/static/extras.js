@@ -1,7 +1,5 @@
 const $ = id => document.getElementById(id);
 let selectedMovie = null;
-let libraryRows = [];
-let libraryMode = "favorite";
 let detailVersion = 0;
 const dialog = $("detail-dialog");
 
@@ -21,18 +19,8 @@ function action(label, fn) {
     };
     return b;
 }
-async function update(data) {
-    const r = await fetch("/api/library", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
-    if (!r.ok) throw Error("Không lưu được dữ liệu");
-    await refreshLibrary();
-}
-async function refreshLibrary() {
-    libraryRows = await getData("/api/library");
-    renderLibrary();
-}
-function renderLibrary() {
-    const movies = libraryRows.filter(m => libraryMode==="history" ? m.visited : libraryMode==="rating" ? m.rating : m[libraryMode]);
-    renderMovies(movies,$("library-grid"));
+function guestLimit() {
+    alert("Hãy mở bản đầy đủ và đăng nhập để lưu phim, chấm sao và nhận gợi ý cá nhân.");
 }
 async function openDetail(movie) {
     const v=++detailVersion;
@@ -41,8 +29,6 @@ async function openDetail(movie) {
     if (!dialog.open) dialog.showModal();
     let detail=movie;
     try { detail=await getData("/api/detail/"+movie.movie_id); } catch(e) {}
-    if(v!==detailVersion || !dialog.open) return;
-    try { await refreshLibrary(); } catch(e) {}
     if(v!==detailVersion || !dialog.open) return;
     content.replaceChildren(element("h2",detail.title));
     if(detail.poster){
@@ -57,21 +43,13 @@ async function openDetail(movie) {
     }
     const controls=element("div",undefined,"extra-actions");
     controls.append(action("Gợi ý phim",()=>{dialog.close();return recommend(movie);}));
-    for(const [field,label] of [["favorite","Yêu thích"],["watchlist","Xem sau"]]){
-        const b=action(label,async()=>{
-            const old=libraryRows.find(x=>x.movie_id===movie.movie_id);
-            await update({movie_id:movie.movie_id,[field]:!old?.[field]});
-            b.textContent=label+(libraryRows.find(x=>x.movie_id===movie.movie_id)?.[field]?" ✓":"");
-        });
-        if(libraryRows.find(x=>x.movie_id===movie.movie_id)?.[field]) b.textContent+=" ✓";
-        controls.append(b);
+    for (const label of ["Yêu thích", "Xem sau", "Đánh giá"]) {
+        controls.append(action("🔒 " + label, guestLimit));
     }
-    const stars=element("select");stars.setAttribute("aria-label","Đánh giá phim");
-    for(let n=0;n<=5;n++){const o=element("option",n?n+" sao":"Chưa đánh giá");o.value=n;stars.append(o);}
-    stars.value=libraryRows.find(x=>x.movie_id===movie.movie_id)?.rating||0;
-    controls.append(stars,action("Lưu đánh giá",()=>update({movie_id:movie.movie_id,rating:Number(stars.value)||null})));
+    controls.append(action("Mở bản đầy đủ ↗", () => window.open(
+        document.getElementById("full-version").href, "_blank", "noopener,noreferrer"
+    )));
     content.append(controls);
-    try { await update({movie_id:movie.movie_id,visit:true}); } catch(e){content.append(element("p","Không lưu được lịch sử."));}
 }
 if ($("detail-close")) {
     $("detail-close").onclick = () => dialog.close();
@@ -88,16 +66,6 @@ if ($("top-k")) {
         if (selectedMovie) recommend(selectedMovie);
     };
 }
-for(const [key,label] of [["favorite","Yêu thích"],["watchlist","Xem sau"],["rating","Đã đánh giá"],["history","Lịch sử"]]){
-    $("library-tabs").append(action(label,()=>{libraryMode=key;renderLibrary();}));
-}
-$("personal-refresh").onclick=async()=>{
-    try{
-        const data=await getData("/api/personal");
-        renderMovies(data,$("personal-grid"));
-        if(!data.length)$("personal-grid").textContent="Hãy chấm 4–5 sao cho phim có kết quả gợi ý để bắt đầu.";
-    }catch(e){$("personal-grid").textContent=e.message;}
-};
 function bars(id,data,format=x=>String(x)){
     const target=$(id);target.replaceChildren();
     const max=Math.max(1e-9,...data.map(x=>Number(x.value)));
@@ -160,7 +128,6 @@ if ($("evaluation")) getData("/api/evaluation").then(d=>{
     const head=element("tr");["K","Precision","Recall","Hit Rate"].forEach(x=>head.append(element("th",x)));table.append(head);
     d.metrics.forEach(m=>{const tr=element("tr");[m.k,m.precision.toFixed(4),m.recall.toFixed(4),m.hit_rate.toFixed(4)].forEach(x=>tr.append(element("td",String(x))));table.append(tr);});box.append(table);
 }).catch(e=>{$("evaluation").textContent=e.message;});
-refreshLibrary().catch(e=>{$("library-grid").textContent=e.message;});
 
 // ===== MOVIE FINDER =====
 
@@ -386,203 +353,6 @@ $("finder-reset").onclick = () => {
             );
         });
 };
-// ===== ĐĂNG NHẬP VÀ ĐĂNG KÝ =====
-
-(() => {
-
-    const authDialog = document.getElementById("auth-dialog");
-    const authOpen = document.getElementById("auth-open");
-    const authMessage = document.getElementById("auth-message");
-    const authSubmit = document.getElementById("auth-submit");
-
-    if (!authDialog || !authOpen) return;
-
-    let authMode = "login";
-    let currentAccount = null;
-
-    async function authRequest(url, data) {
-
-        const response = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(data)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                typeof result.detail === "string"
-                ? result.detail
-                : "Thông tin tài khoản không hợp lệ"
-            );
-        }
-
-        return result;
-    }
-
-    function setAuthMode(mode) {
-
-        authMode = mode;
-
-        const register = mode === "register";
-
-        document.getElementById("auth-title").textContent =
-            register ? "Tạo tài khoản." : "Chào mừng trở lại.";
-
-        document.getElementById("auth-confirm-box").hidden =
-            !register;
-
-        document.getElementById("auth-confirm").required =
-            register;
-
-        document.getElementById("auth-password").autocomplete =
-            register ? "new-password" : "current-password";
-
-        document.getElementById("auth-login-tab")
-            .classList.toggle("active", !register);
-
-        document.getElementById("auth-register-tab")
-            .classList.toggle("active", register);
-
-        authSubmit.textContent =
-            register ? "Đăng ký →" : "Đăng nhập →";
-
-        authMessage.textContent = "";
-    }
-
-    document.getElementById("auth-login-tab").onclick =
-        () => setAuthMode("login");
-
-    document.getElementById("auth-register-tab").onclick =
-        () => setAuthMode("register");
-
-    document.getElementById("auth-close").hidden = true;
-
-    authDialog.addEventListener("cancel", event => {
-        event.preventDefault();
-});
-
-  async function checkAccount() {
-
-    const response = await fetch("/api/me");
-
-    if (!response.ok) {
-        throw new Error("Không kiểm tra được tài khoản");
-    }
-
-    const data = await response.json();
-
-    currentAccount = data.logged_in
-        ? data.username
-        : null;
-
-    if (!currentAccount) {
-
-        authOpen.textContent = "Đăng nhập";
-
-        setAuthMode("login");
-
-        if (!authDialog.open) {
-            authDialog.showModal();
-        }
-
-    } else {
-
-        authOpen.textContent =
-            "👤 " + currentAccount + " · Đăng xuất";
-    }
-}
-
-    authOpen.onclick = async () => {
-
-        if (currentAccount) {
-
-            if (confirm("Bạn có muốn đăng xuất không?")) {
-
-                try {
-                    await authRequest("/api/logout", {});
-                    window.location.reload();
-                } catch (error) {
-                    alert(error.message);
-                }
-            }
-
-            return;
-        }
-
-        setAuthMode("login");
-        authDialog.showModal();
-    };
-
-    document.getElementById("auth-form").onsubmit =
-        async event => {
-
-            event.preventDefault();
-
-            const username =
-                document.getElementById("auth-username")
-                    .value.trim();
-
-            const password =
-                document.getElementById("auth-password").value;
-
-            const confirmPassword =
-                document.getElementById("auth-confirm").value;
-
-            if (
-                authMode === "register" &&
-                password !== confirmPassword
-            ) {
-                authMessage.textContent =
-                    "Mật khẩu xác nhận không khớp.";
-                return;
-            }
-
-            authSubmit.disabled = true;
-
-            try {
-
-                await authRequest(
-                    "/api/" + authMode,
-                    { username, password }
-                );
-
-                if (authMode === "register") {
-
-                    setAuthMode("login");
-
-                    authMessage.textContent =
-                        "Đăng ký thành công! Hãy đăng nhập.";
-
-                    document.getElementById("auth-password")
-                        .value = "";
-
-                    document.getElementById("auth-confirm")
-                        .value = "";
-
-                } else {
-
-                    window.location.reload();
-
-                }
-
-            } catch (error) {
-
-                authMessage.textContent = error.message;
-
-            } finally {
-
-                authSubmit.disabled = false;
-
-            }
-        };
-
-    checkAccount().catch(console.error);
-
-})();
 // ===== ĐÁNH GIÁ MÔ HÌNH =====
 
 async function loadEvaluation() {
