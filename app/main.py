@@ -6,75 +6,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from .tmdb import get_movie_images
 import os
-from starlette.middleware.sessions import SessionMiddleware
-from fastapi import Request
-from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
-import hmac
-import secrets
-from urllib.parse import urlencode
-from fastapi.responses import RedirectResponse
 
-class LoginRequiredMiddleware(BaseHTTPMiddleware):
-
-    async def dispatch(self, request, call_next):
-
-        public_paths = {
-            "/api/login",
-            "/api/register",
-            "/api/me"
-        }
-
-        path = request.url.path
-
-        # Cho phép ML Hub gọi các API phim
-        api_key = os.getenv("MLHUB_API_KEY", "")
-        client_key = request.headers.get("X-MLHub-Key", "")
-
-        allowed = (
-            path == "/api/movies"
-            or path.startswith("/api/recommendations/")
-            or path.startswith("/api/images/")
-        )
-
-        if (
-            request.method == "GET"
-            and allowed
-            and api_key
-            and hmac.compare_digest(
-                client_key.encode(), api_key.encode()
-            )
-        ):
-            return await call_next(request)
-
-        # Người dùng bình thường vẫn cần đăng nhập
-        if path.startswith("/api/") and path not in public_paths:
-
-            if not request.session.get("user_id"):
-
-                return JSONResponse(
-                    status_code=401,
-                    content={
-                        "detail": "Vui lòng đăng nhập"
-                    }
-                )
-
-        return await call_next(request)
-
-
-app = FastAPI(title="MovieMatch")
-
-app.add_middleware(LoginRequiredMiddleware)
-
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=os.environ["SESSION_SECRET"],
-    session_cookie="moviematch_session",
-    max_age=86400 * 7,
-    same_site="lax",
-    https_only=os.getenv("RENDER", "").lower() == "true"
-        or os.getenv("SESSION_HTTPS", "") == "1"
-)
+app = FastAPI(title="MovieMatch Guest")
 BASE_DIR = Path(__file__).resolve().parent
 
 app.mount(
@@ -168,7 +101,6 @@ def movie_images(movie_id: int):
 
 from .extras import router
 app.include_router(router)
-import os
 import httpx
 from typing import Literal
 
@@ -302,94 +234,3 @@ def movie_finder(
     )
 
     return results[:20]
-    # =========================
-# SSO - ML HUB
-# =========================
-
-MLHUB_URL = "https://mlhub-da4-app.onrender.com"
-
-
-@app.get("/sso/start")
-def sso_start(request: Request):
-
-    state = secrets.token_urlsafe(32)
-
-    request.session["sso_state"] = state
-
-    params = urlencode({
-        "state": state
-    })
-
-    return RedirectResponse(
-        MLHUB_URL + "/sso/authorize/da4?" + params,
-        status_code=303,
-        headers={"Cache-Control": "no-store"}
-    )
-
-
-@app.get("/sso/callback")
-async def sso_callback(
-    code: str,
-    state: str,
-    request: Request
-):
-
-    saved_state = request.session.pop(
-        "sso_state", None
-    )
-
-    if not saved_state or not secrets.compare_digest(
-        saved_state.encode(), state.encode()
-    ):
-        raise HTTPException(
-            403, "Phiên xác thực không hợp lệ"
-        )
-
-    client_secret = os.getenv("SSO_DA4_SECRET")
-
-    if not client_secret:
-        raise HTTPException(
-            503, "Chưa cấu hình SSO"
-        )
-
-    try:
-
-        async with httpx.AsyncClient(timeout=60) as client:
-
-            response = await client.post(
-                MLHUB_URL + "/api/sso/verify",
-                json={
-                    "code": code,
-                    "project": "da4",
-                    "client_secret": client_secret
-                }
-            )
-
-            response.raise_for_status()
-            data = response.json()
-
-    except httpx.HTTPError:
-        raise HTTPException(
-            401, "Không thể xác thực từ ML Hub"
-        )
-
-    username = data.get("username")
-
-    if not data.get("success") or not username:
-        raise HTTPException(
-            401, "Tài khoản không hợp lệ"
-        )
-
-    request.session.clear()
-
-    request.session["user_id"] = "sso:" + username
-    request.session["username"] = username
-
-    return RedirectResponse(
-        "/",
-        status_code=303,
-        headers={
-            "Cache-Control": "no-store",
-            "Referrer-Policy": "no-referrer"
-        }
-    )
