@@ -23,14 +23,13 @@
             
         </nav>
 
-        <button class="extra-btn" id="auth-open">
-    Đăng nhập
-</button>
+        <a id="full-version" class="extra-btn" href="https://moviematch-as9v.onrender.com/" target="_blank" rel="noopener noreferrer">Bản đầy đủ ↗</a>
     </header>
 
     <section class="banners">
         <article class="banner primary">
             <small>THE ART OF CINEMA</small>
+            <small>GUEST MODE · CHẾ ĐỘ TRẢI NGHIỆM</small>
             <h1>Find your<br>next favorite.</h1>
             <p>Khám phá những bộ phim phù hợp với sở thích của bạn.</p>
             <a href="#discover" class="button">Khám phá ngay →</a>
@@ -82,9 +81,9 @@
         <div class="extra-panel"><h3>Ma trận tương đồng đã lưu</h3><p>Ô trống: không nằm trong Top 20 đã lưu; đường chéo = 1.</p><div id="matrix"></div></div>
     </section>
     <section id="library" class="model-section">
-      <h2>Thư viện cá nhân</h2><p>Dữ liệu lưu theo trình duyệt, không cần đăng nhập.</p>
-      <div class="extra-actions" id="library-tabs"></div><div id="library-grid" class="movie-grid"></div>
-      <h2>Dành riêng cho bạn</h2><button id="personal-refresh" class="extra-btn">Cập nhật gợi ý</button><div id="personal-grid" class="movie-grid"></div>
+      <h2>🔒 Thư viện cá nhân</h2>
+      <p>Bản khách không lưu lịch sử xem. Đăng nhập ở bản đầy đủ để lưu phim yêu thích, đánh giá và nhận gợi ý riêng.</p>
+      <a class="extra-btn" href="https://moviematch-as9v.onrender.com/" target="_blank" rel="noopener noreferrer">Truy cập phiên bản đầy đủ ↗</a>
     </section>
     <section id="analytics" class="model-section">
       <h2>Phân tích MovieLens</h2><div class="stats" id="live-stats"></div>
@@ -186,62 +185,6 @@
     </button>
 
     <div id="finder-results"></div>
-
-</dialog>
-<dialog id="auth-dialog">
-
-    <button type="button" id="auth-close">×</button>
-
-    <div class="auth-brand">Movie<span>Match.</span></div>
-
-    <small>YOUR PERSONAL CINEMA EXPERIENCE</small>
-
-    <div class="auth-tabs">
-        <button id="auth-login-tab" class="active">
-            Đăng nhập
-        </button>
-
-        <button id="auth-register-tab">
-            Đăng ký
-        </button>
-    </div>
-
-    <h2 id="auth-title">Chào mừng trở lại.</h2>
-
-    <form id="auth-form">
-
-        <label>Tên tài khoản</label>
-        <input id="auth-username"
-               placeholder="Nhập tên tài khoản"
-               minlength="3"
-               maxlength="32"
-               autocomplete="username"
-               required>
-
-        <label>Mật khẩu</label>
-        <input id="auth-password"
-               type="password"
-               placeholder="Nhập mật khẩu"
-               minlength="8"
-               maxlength="128"
-               required>
-
-        <div id="auth-confirm-box" hidden>
-
-            <label>Xác nhận mật khẩu</label>
-            <input id="auth-confirm"
-                   type="password"
-                   placeholder="Nhập lại mật khẩu">
-
-        </div>
-
-        <p id="auth-message"></p>
-
-        <button type="submit" id="auth-submit">
-            Đăng nhập →
-        </button>
-
-    </form>
 
 </dialog>
 <script src="/static/script.js"></script>
