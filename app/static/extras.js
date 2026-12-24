@@ -51,17 +51,35 @@ async function openDetail(movie) {
     content.append(element("p", [detail.genres,detail.release_date,detail.runtime ? detail.runtime+" phút":null,"★ "+Number(detail.average_rating).toFixed(1)].filter(Boolean).join(" · ")),
         element("p",detail.overview||"Chưa có nội dung từ TMDB."),
         element("p", "Diễn viên: "+(detail.cast?.join(", ")||"Chưa có thông tin")));
-    if(detail.trailer && /^[\w-]+$/.test(detail.trailer)){
-        const iframe = document.createElement("iframe");
-        iframe.src = "https://www.youtube-nocookie.com/embed/" + detail.trailer;
-        iframe.title = "Trailer phim";
-        iframe.className = "trailer-player";
-        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
-        iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
-        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        iframe.allowFullscreen = true;
-        content.append(iframe);
+    const trailerKey = detail.trailer;
+    const trailerSection = element("section", undefined, "trailer-section");
+    trailerSection.style.clear = "both";
+    trailerSection.style.margin = "18px 0";
+    if (typeof trailerKey === "string" && /^[A-Za-z0-9_-]{11}$/.test(trailerKey)) {
+        const watch = element("button", "▶ Xem trailer", "extra-btn");
+        watch.type = "button";
+        const note = element("p", "Trailer phát ngay trong MovieMatch. Một số video có thể bị giới hạn nhúng.");
+        note.style.fontSize = "0.85rem";
+        watch.onclick = () => {
+            const iframe = document.createElement("iframe");
+            iframe.title = "Trailer " + detail.title;
+            iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(trailerKey) + "?rel=0&playsinline=1";
+            iframe.className = "trailer-player";
+            Object.assign(iframe.style, {
+                display: "block", width: "100%", aspectRatio: "16 / 9",
+                height: "auto", border: "0", borderRadius: "16px"
+            });
+            iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+            iframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
+            iframe.referrerPolicy = "strict-origin-when-cross-origin";
+            iframe.allowFullscreen = true;
+            watch.replaceWith(iframe);
+        };
+        trailerSection.append(watch, note);
+    } else {
+        trailerSection.append(element("p", "Chưa có trailer để xem trên website."));
     }
+    content.append(trailerSection);
     const controls=element("div",undefined,"extra-actions");
     controls.append(action("Gợi ý phim",()=>{dialog.close();return recommend(movie);}));
     for(const [field,label] of [["favorite","Yêu thích"],["watchlist","Xem sau"]]){
@@ -80,6 +98,13 @@ async function openDetail(movie) {
     content.append(controls);
     try { await update({movie_id:movie.movie_id,visit:true}); } catch(e){content.append(element("p","Không lưu được lịch sử."));}
 }
+// Stop playback when leaving the detail dialog (including Escape).
+dialog.addEventListener("close", () => {
+    if (!dialog.open) {
+        detailVersion++;
+        $("detail-content").replaceChildren();
+    }
+});
 if ($("detail-close")) {
     $("detail-close").onclick = () => dialog.close();
 }
