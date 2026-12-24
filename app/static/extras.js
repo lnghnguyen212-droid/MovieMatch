@@ -52,18 +52,16 @@ async function openDetail(movie) {
         element("p",detail.overview||"Chưa có nội dung từ TMDB."),
         element("p", "Diễn viên: "+(detail.cast?.join(", ")||"Chưa có thông tin")));
     if(detail.trailer && /^[\w-]+$/.test(detail.trailer)){
-    const iframe = document.createElement("iframe");
-
-    iframe.src = "https://www.youtube.com/embed/" + detail.trailer;
-    iframe.style.width = "100%";
-    iframe.style.aspectRatio = "16/9";
-    iframe.style.border = "none";
-    iframe.style.borderRadius = "16px";
-    iframe.allowFullscreen = true;
-    iframe.title = "Trailer phim";
-
-    content.append(iframe);
-}
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube-nocookie.com/embed/" + detail.trailer;
+        iframe.title = "Trailer phim";
+        iframe.className = "trailer-player";
+        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+        iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        iframe.allowFullscreen = true;
+        content.append(iframe);
+    }
     const controls=element("div",undefined,"extra-actions");
     controls.append(action("Gợi ý phim",()=>{dialog.close();return recommend(movie);}));
     for(const [field,label] of [["favorite","Yêu thích"],["watchlist","Xem sau"]]){
