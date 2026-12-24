@@ -507,6 +507,7 @@ body {
 #detail-dialog{width:min(720px,92%);max-height:85vh;overflow:auto;color:#f8fafc;background:#20394bf5;border:1px solid #c8e8ff80;border-radius:24px;padding:28px;box-shadow:0 0 70px #82cfff60}
 #detail-dialog::backdrop{background:#0b1725ae;backdrop-filter:blur(8px)}
 .detail-poster{width:145px;float:left;margin:0 20px 12px 0;border-radius:14px}
+.trailer-player{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;margin:16px 0}
 #detail-content p{line-height:1.7}
 #detail-content .extra-actions{clear:both}
 .extra-actions select{padding:10px;background:#17394e;color:white;border:1px solid #ffffff50;border-radius:12px}
